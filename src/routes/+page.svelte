@@ -154,7 +154,12 @@
 
 	<div class="right-section">
 		<h1>LIDAR Property Tours</h1>
-		<p>Experience interactive 3D walkthroughs of scanned properties using LIDAR technology.</p>
+
+		<p class="demo-notice"><strong>This is a technology demonstration.</strong></p>
+
+		<p class="highlight">SCAN A ROOM ON YOUR PHONE. UPLOAD TO DASHBOARD. EMBED IN BOSTON PADS.</p>
+
+		<p>Experience interactive 3D walkthroughs of scanned properties using LIDAR technology. Walk through properties as if you were there.</p>
 
 		<h2>Controls</h2>
 		<ul>
@@ -166,6 +171,24 @@
 		</ul>
 
 		<p class="instruction">Select a property and click the play button to start the tour.</p>
+
+		<h2>The Vision</h2>
+		<p class="features-intro">Features we're building to revolutionize property listings:</p>
+
+		<h3>Mobile Scanning</h3>
+		<p>Pull out your iPhone, open the app, and scan any room in minutes using built-in LIDAR. The technology is already in your pocket—we're making it dead simple to capture professional-quality 3D tours without expensive equipment or technical expertise.</p>
+
+		<h3>Instant Dashboard Upload</h3>
+		<p>Scans automatically sync to your property management dashboard. Review, organize, and manage your entire portfolio of 3D tours from one central location. Track which properties have tours, monitor viewer engagement, and update scans as units are refreshed.</p>
+
+		<h3>One-Click Boston Pads Integration</h3>
+		<p>Embedding tours into listing pages will be effortless. Copy a single line of code, paste it into your Boston Pads listing, and renters can explore the property instantly. No plugins, no downloads—just click and walk through.</p>
+
+		<h3>AI Enhancement</h3>
+		<p>Our planned AI upscaling will automatically clean up scan quality, removing artifacts and noise while preserving authentic details. The system will intelligently fill gaps and smooth surfaces, transforming raw LIDAR data into pristine virtual environments.</p>
+
+		<h3>Virtual Staging</h3>
+		<p>Imagine showing empty units fully furnished through AI. We're developing tools that will let prospective tenants visualize different furniture arrangements and décor styles in real-time—placing virtual furniture, changing wall colors, and swapping flooring while maintaining photorealistic accuracy within the actual scanned space.</p>
 	</div>
 </div>
 
@@ -203,9 +226,9 @@
 		flex: 1;
 		display: flex;
 		flex-direction: column;
-		justify-content: center;
 		padding: 3rem 4rem;
 		background: white;
+		overflow-y: auto;
 	}
 
 	h1 {
