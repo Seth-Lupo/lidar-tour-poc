@@ -102,7 +102,9 @@
 					mesh.checkCollisions = true;
 				});
 
-				camera.position = new Vector3(0, 1.6, 0);
+				// Position camera slightly above the lowest point
+				const lowestY = min.y - center.y;
+				camera.position = new Vector3(0, lowestY + 1.7, 0);
 			}
 		} catch (error) {
 			console.error('Error loading model:', error);
