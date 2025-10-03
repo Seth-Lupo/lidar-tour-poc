@@ -29,14 +29,14 @@
 		scene.collisionsEnabled = true;
 		scene.ambientColor = new Vector3(1, 1, 1);
 
-		camera = new UniversalCamera('camera', new Vector3(0, 0.5, 0), scene);
+		camera = new UniversalCamera('camera', new Vector3(0, 1.6, 0), scene);
 		camera.attachControl(canvas, true);
 		camera.speed = 0.3;
 		camera.angularSensibility = 2000;
 		camera.minZ = 0.1;
-		camera.ellipsoid = new Vector3(0.5, 0.5, 0.5);
+		camera.ellipsoid = new Vector3(0.01, 0.8, 0.01);
 		camera.checkCollisions = true;
-		camera.applyGravity = false;
+		camera.applyGravity = true;
 
 		camera.keysUp = [87]; // W
 		camera.keysDown = [83]; // S
@@ -103,8 +103,8 @@
 					mesh.checkCollisions = true;
 				});
 
-				// Position camera lower inside model
-				camera.position = new Vector3(0, 0.5, 0);
+				// Position camera at standing height inside model
+				camera.position = new Vector3(0, 1.6, 0);
 			}
 		} catch (error) {
 			console.error('Error loading model:', error);
