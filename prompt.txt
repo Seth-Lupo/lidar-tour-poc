@@ -1,0 +1,6 @@
+PLEASE write this website with a clean apple like design. With no emojis and great succintness.
+
+Please create a means of viewing and walking through all the properties in the scans folder via a drop down.
+You should be able to pick a property, and enter it, and walk through it horizontally. USe babylon js.
+
+REview the file structure of static/scans.
