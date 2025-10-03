@@ -21,6 +21,7 @@
 
 	let selectedProperty = $state(properties[0]);
 	let isLoading = $state(false);
+	let showViewer = $state(false);
 
 	function initBabylon() {
 		engine = new Engine(canvas, true);
@@ -64,7 +65,7 @@
 		isLoading = true;
 
 		// Clear existing meshes
-		scene.meshes.forEach(mesh => {
+		scene?.meshes.forEach(mesh => {
 			if (mesh.name !== 'camera') {
 				mesh.dispose();
 			}
@@ -79,7 +80,6 @@
 			);
 
 			if (result.meshes.length > 0) {
-				// Calculate bounding box for entire model
 				const rootMesh = result.meshes[0];
 				rootMesh.computeWorldMatrix(true);
 
@@ -97,13 +97,11 @@
 
 				const center = Vector3.Center(min, max);
 
-				// Center all meshes and enable collisions
 				result.meshes.forEach(mesh => {
 					mesh.position.subtractInPlace(center);
 					mesh.checkCollisions = true;
 				});
 
-				// Position camera at standing height inside model
 				camera.position = new Vector3(0, 1.6, 0);
 			}
 		} catch (error) {
@@ -116,21 +114,26 @@
 	function handlePropertyChange(event: Event) {
 		const target = event.target as HTMLSelectElement;
 		selectedProperty = target.value;
-		loadModel(selectedProperty);
+		if (showViewer) {
+			loadModel(selectedProperty);
+		}
 	}
 
-	onMount(() => {
-		initBabylon();
+	function openViewer() {
+		showViewer = true;
+		setTimeout(() => {
+			initBabylon();
+		}, 50);
+	}
 
-		return () => {
-			engine?.dispose();
-		};
-	});
+	function closeViewer() {
+		showViewer = false;
+		engine?.dispose();
+	}
 </script>
 
 <div class="container">
-	<header>
-		<h1>Property Tours</h1>
+	<div class="left-section">
 		<div class="select-wrapper">
 			<select value={selectedProperty} onchange={handlePropertyChange}>
 				{#each properties as property}
@@ -138,51 +141,134 @@
 				{/each}
 			</select>
 		</div>
-	</header>
 
-	<div class="viewer-container">
-		{#if isLoading}
-			<div class="loading">Loading...</div>
-		{/if}
-		<canvas bind:this={canvas}></canvas>
+		<button class="play-button" onclick={openViewer}>
+			<svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+				<path d="M8 5v14l11-7z" fill="currentColor"/>
+			</svg>
+			<span>View {selectedProperty}</span>
+		</button>
+	</div>
+
+	<div class="right-section">
+		<h1>LIDAR Property Tours</h1>
+		<p>Experience interactive 3D walkthroughs of scanned properties using LIDAR technology.</p>
+
+		<h2>Controls</h2>
+		<ul>
+			<li><strong>W</strong> - Move forward</li>
+			<li><strong>S</strong> - Move backward</li>
+			<li><strong>A</strong> - Move left</li>
+			<li><strong>D</strong> - Move right</li>
+			<li><strong>Mouse</strong> - Look around</li>
+		</ul>
+
+		<p class="instruction">Select a property and click the play button to start the tour.</p>
 	</div>
 </div>
+
+{#if showViewer}
+	<div class="modal-overlay">
+		<div class="modal">
+			<button class="close-button" onclick={closeViewer}>×</button>
+			{#if isLoading}
+				<div class="loading">Loading...</div>
+			{/if}
+			<canvas bind:this={canvas}></canvas>
+		</div>
+	</div>
+{/if}
 
 <style>
 	.container {
 		width: 100vw;
 		height: 100vh;
 		display: flex;
-		flex-direction: column;
 		background: #fafafa;
 	}
 
-	header {
+	.left-section {
+		flex: 1;
 		display: flex;
-		justify-content: space-between;
+		flex-direction: column;
+		justify-content: center;
 		align-items: center;
-		padding: 1.5rem 2rem;
-		background: rgba(255, 255, 255, 0.8);
-		backdrop-filter: blur(10px);
-		border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+		gap: 2rem;
+		padding: 3rem;
+	}
+
+	.right-section {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		padding: 3rem 4rem;
+		background: white;
 	}
 
 	h1 {
-		font-size: 1.5rem;
+		font-size: 2.5rem;
 		font-weight: 600;
 		color: #1d1d1f;
-		margin: 0;
+		margin: 0 0 1rem 0;
+		letter-spacing: -0.03em;
+	}
+
+	h2 {
+		font-size: 1.25rem;
+		font-weight: 600;
+		color: #1d1d1f;
+		margin: 2rem 0 1rem 0;
 		letter-spacing: -0.02em;
+	}
+
+	p {
+		font-size: 1.125rem;
+		line-height: 1.6;
+		color: #515154;
+		margin: 0 0 1rem 0;
+	}
+
+	.instruction {
+		margin-top: 2rem;
+		color: #86868b;
+		font-size: 1rem;
+	}
+
+	ul {
+		list-style: none;
+		padding: 0;
+		margin: 0;
+	}
+
+	li {
+		padding: 0.5rem 0;
+		font-size: 1rem;
+		color: #515154;
+	}
+
+	strong {
+		display: inline-block;
+		min-width: 2rem;
+		padding: 0.25rem 0.5rem;
+		background: #f5f5f7;
+		border-radius: 0.375rem;
+		font-weight: 500;
+		color: #1d1d1f;
+		margin-right: 0.75rem;
 	}
 
 	.select-wrapper {
 		position: relative;
+		width: 100%;
+		max-width: 20rem;
 	}
 
 	select {
 		appearance: none;
-		padding: 0.5rem 2.5rem 0.5rem 1rem;
-		font-size: 0.9375rem;
+		width: 100%;
+		padding: 1rem 3rem 1rem 1.5rem;
+		font-size: 1.125rem;
 		font-weight: 400;
 		color: #1d1d1f;
 		background: white;
@@ -205,21 +291,89 @@
 	.select-wrapper::after {
 		content: '';
 		position: absolute;
-		right: 1rem;
+		right: 1.25rem;
 		top: 50%;
 		transform: translateY(-50%);
 		width: 0;
 		height: 0;
-		border-left: 4px solid transparent;
-		border-right: 4px solid transparent;
-		border-top: 5px solid #86868b;
+		border-left: 5px solid transparent;
+		border-right: 5px solid transparent;
+		border-top: 6px solid #86868b;
 		pointer-events: none;
 	}
 
-	.viewer-container {
+	.play-button {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		padding: 1rem 2rem;
+		font-size: 1.125rem;
+		font-weight: 500;
+		color: white;
+		background: #0071e3;
+		border: none;
+		border-radius: 0.75rem;
+		cursor: pointer;
+		transition: all 0.2s ease;
+		outline: none;
+	}
+
+	.play-button:hover {
+		background: #0077ed;
+		transform: translateY(-1px);
+		box-shadow: 0 4px 12px rgba(0, 113, 227, 0.3);
+	}
+
+	.play-button:active {
+		transform: translateY(0);
+	}
+
+	.modal-overlay {
+		position: fixed;
+		inset: 0;
+		background: rgba(0, 0, 0, 0.8);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		z-index: 1000;
+		padding: 2rem;
+	}
+
+	.modal {
 		position: relative;
-		flex: 1;
+		width: 95vw;
+		height: 90vh;
+		background: white;
+		border-radius: 1rem;
 		overflow: hidden;
+		box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+	}
+
+	.close-button {
+		position: absolute;
+		top: 1rem;
+		right: 1rem;
+		width: 3rem;
+		height: 3rem;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		font-size: 2rem;
+		color: #1d1d1f;
+		background: rgba(255, 255, 255, 0.9);
+		backdrop-filter: blur(10px);
+		border: 1px solid rgba(0, 0, 0, 0.1);
+		border-radius: 50%;
+		cursor: pointer;
+		transition: all 0.2s ease;
+		z-index: 10;
+		outline: none;
+		line-height: 1;
+	}
+
+	.close-button:hover {
+		background: white;
+		transform: scale(1.05);
 	}
 
 	canvas {
@@ -234,10 +388,10 @@
 		top: 50%;
 		left: 50%;
 		transform: translate(-50%, -50%);
-		padding: 1rem 2rem;
+		padding: 1.5rem 3rem;
 		background: rgba(255, 255, 255, 0.95);
 		border-radius: 1rem;
-		font-size: 0.9375rem;
+		font-size: 1.125rem;
 		font-weight: 500;
 		color: #1d1d1f;
 		box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
