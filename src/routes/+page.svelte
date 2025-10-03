@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { Engine, Scene, ArcRotateCamera, Vector3, HemisphericLight, SceneLoader, Color4 } from '@babylonjs/core';
+	import { Engine, Scene, UniversalCamera, Vector3, HemisphericLight, SceneLoader, Color4, Color3 } from '@babylonjs/core';
 	import '@babylonjs/loaders';
 
 	let canvas: HTMLCanvasElement;
 	let engine: Engine;
 	let scene: Scene;
-	let camera: ArcRotateCamera;
+	let camera: UniversalCamera;
 
 	const properties = [
 		'410',
@@ -25,22 +25,29 @@
 	function initBabylon() {
 		engine = new Engine(canvas, true);
 		scene = new Scene(engine);
-		scene.clearColor = new Color4(0.95, 0.95, 0.97, 1);
+		scene.clearColor = new Color4(1, 1, 1, 1);
+		scene.collisionsEnabled = true;
+		scene.ambientColor = new Vector3(1, 1, 1);
 
-		camera = new ArcRotateCamera(
-			'camera',
-			Math.PI / 2,
-			Math.PI / 2,
-			10,
-			Vector3.Zero(),
-			scene
-		);
+		camera = new UniversalCamera('camera', new Vector3(0, 0.5, 0), scene);
 		camera.attachControl(canvas, true);
-		camera.wheelPrecision = 50;
+		camera.speed = 0.3;
+		camera.angularSensibility = 2000;
 		camera.minZ = 0.1;
+		camera.ellipsoid = new Vector3(0.5, 0.5, 0.5);
+		camera.checkCollisions = true;
+		camera.applyGravity = false;
+
+		camera.keysUp = [87]; // W
+		camera.keysDown = [83]; // S
+		camera.keysLeft = [65]; // A
+		camera.keysRight = [68]; // D
 
 		const light = new HemisphericLight('light', new Vector3(0, 1, 0), scene);
-		light.intensity = 1.2;
+		light.intensity = 2;
+		light.diffuse = new Color3(1, 1, 1);
+		light.specular = new Color3(0, 0, 0);
+		light.groundColor = new Color3(1, 1, 1);
 
 		engine.runRenderLoop(() => {
 			scene.render();
@@ -89,16 +96,15 @@
 				});
 
 				const center = Vector3.Center(min, max);
-				const size = max.subtract(min);
 
-				// Center all meshes
+				// Center all meshes and enable collisions
 				result.meshes.forEach(mesh => {
 					mesh.position.subtractInPlace(center);
+					mesh.checkCollisions = true;
 				});
 
-				// Adjust camera
-				camera.target = Vector3.Zero();
-				camera.radius = size.length() * 1.5;
+				// Position camera lower inside model
+				camera.position = new Vector3(0, 0.5, 0);
 			}
 		} catch (error) {
 			console.error('Error loading model:', error);
