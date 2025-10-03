@@ -72,16 +72,33 @@
 			);
 
 			if (result.meshes.length > 0) {
-				const mesh = result.meshes[0];
+				// Calculate bounding box for entire model
+				const rootMesh = result.meshes[0];
+				rootMesh.computeWorldMatrix(true);
 
-				// Center and scale the model
-				const boundingInfo = mesh.getBoundingInfo();
-				const center = boundingInfo.boundingBox.centerWorld;
-				mesh.position = center.negate();
+				let min = new Vector3(Infinity, Infinity, Infinity);
+				let max = new Vector3(-Infinity, -Infinity, -Infinity);
+
+				result.meshes.forEach(mesh => {
+					const boundingInfo = mesh.getBoundingInfo();
+					const boundingMin = boundingInfo.boundingBox.minimumWorld;
+					const boundingMax = boundingInfo.boundingBox.maximumWorld;
+
+					min = Vector3.Minimize(min, boundingMin);
+					max = Vector3.Maximize(max, boundingMax);
+				});
+
+				const center = Vector3.Center(min, max);
+				const size = max.subtract(min);
+
+				// Center all meshes
+				result.meshes.forEach(mesh => {
+					mesh.position.subtractInPlace(center);
+				});
 
 				// Adjust camera
 				camera.target = Vector3.Zero();
-				camera.radius = boundingInfo.boundingBox.extendSize.length() * 2;
+				camera.radius = size.length() * 1.5;
 			}
 		} catch (error) {
 			console.error('Error loading model:', error);
