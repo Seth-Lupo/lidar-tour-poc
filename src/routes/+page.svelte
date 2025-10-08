@@ -12,6 +12,35 @@
 
 	let isLoading = $state(false);
 	let showViewer = $state(false);
+	let isPreloading = $state(true);
+	let preloadProgress = $state(0);
+
+	// Preload assets in background
+	onMount(() => {
+		preloadAssets();
+	});
+
+	async function preloadAssets() {
+		const assets = [
+			`/scans/${ROOM_ID}/${ROOM_ID}.obj`,
+			`/scans/${ROOM_ID}/${ROOM_ID}.mtl`,
+			`/scans/${ROOM_ID}/textures/28b834b73ca66e050e7e4e5fe4fa0828.jpg`,
+			`/scans/${ROOM_ID}/textures/9f1c9d0b8c41cd4a7bfafbd6c8e9215e.jpg`
+		];
+
+		let loaded = 0;
+		for (const asset of assets) {
+			try {
+				await fetch(asset);
+				loaded++;
+				preloadProgress = (loaded / assets.length) * 100;
+			} catch (error) {
+				console.warn(`Failed to preload ${asset}:`, error);
+			}
+		}
+
+		isPreloading = false;
+	}
 
 	function initBabylon() {
 		engine = new Engine(canvas, true);
@@ -120,14 +149,28 @@
 	<div class="left-section">
 		<div class="preview-container">
 			<div class="preview-frame">
-				<img src="/preview/410.png" alt="Room 410 Preview" class="preview-image" />
-				<button class="play-overlay" onclick={openViewer}>
+				<img src="/preview/410.webp" alt="Room 410 Preview" class="preview-image" />
+				<button class="play-overlay" onclick={openViewer} disabled={isPreloading}>
 					<div class="room-label">Room {ROOM_ID}</div>
 					<div class="play-icon-wrapper">
-						<svg width="48" height="48" viewBox="0 0 48 48" fill="none" class="play-icon">
-							<circle cx="24" cy="24" r="23" stroke="currentColor" stroke-width="1.5" opacity="0.8"/>
-							<path d="M18 14v20l16-10z" fill="currentColor"/>
-						</svg>
+						{#if isPreloading}
+							<div class="preload-indicator">
+								<svg class="spinner" width="48" height="48" viewBox="0 0 48 48">
+									<circle cx="24" cy="24" r="20" stroke="currentColor" stroke-width="3" fill="none" opacity="0.3"/>
+									<circle cx="24" cy="24" r="20" stroke="currentColor" stroke-width="3" fill="none"
+										stroke-dasharray="125.6"
+										stroke-dashoffset={125.6 * (1 - preloadProgress / 100)}
+										transform="rotate(-90 24 24)"
+									/>
+								</svg>
+								<div class="preload-text">{Math.round(preloadProgress)}%</div>
+							</div>
+						{:else}
+							<svg width="48" height="48" viewBox="0 0 48 48" fill="none" class="play-icon">
+								<circle cx="24" cy="24" r="23" stroke="currentColor" stroke-width="1.5" opacity="0.8"/>
+								<path d="M18 14v20l16-10z" fill="currentColor"/>
+							</svg>
+						{/if}
 					</div>
 				</button>
 			</div>
@@ -514,5 +557,35 @@
 		color: #1d1d1f;
 		margin: 2rem 0 1rem 0;
 		letter-spacing: -0.02em;
+	}
+
+	.preload-indicator {
+		position: relative;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 48px;
+		height: 48px;
+	}
+
+	.spinner {
+		color: white;
+		filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.5));
+	}
+
+	.spinner circle:last-child {
+		transition: stroke-dashoffset 0.3s ease;
+	}
+
+	.preload-text {
+		position: absolute;
+		font-size: 0.75rem;
+		font-weight: 600;
+		color: white;
+		text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+	}
+
+	.play-overlay:disabled {
+		cursor: wait;
 	}
 </style>
