@@ -12,15 +12,15 @@
 
 	let isLoading = $state(false);
 	let showViewer = $state(false);
-	let isPreloading = $state(true);
-	let preloadProgress = $state(0);
+	let babylonReady = $state(false);
 
-	// Preload assets in background
+	// Preload assets and initialize Babylon in background
 	onMount(() => {
-		preloadAssets();
+		initializeInBackground();
 	});
 
-	async function preloadAssets() {
+	async function initializeInBackground() {
+		// Preload the assets
 		const assets = [
 			`/scans/${ROOM_ID}/${ROOM_ID}.obj`,
 			`/scans/${ROOM_ID}/${ROOM_ID}.mtl`,
@@ -28,21 +28,19 @@
 			`/scans/${ROOM_ID}/textures/9f1c9d0b8c41cd4a7bfafbd6c8e9215e.jpg`
 		];
 
-		let loaded = 0;
 		for (const asset of assets) {
 			try {
 				await fetch(asset);
-				loaded++;
-				preloadProgress = (loaded / assets.length) * 100;
 			} catch (error) {
 				console.warn(`Failed to preload ${asset}:`, error);
 			}
 		}
 
-		isPreloading = false;
+		// Initialize Babylon and load the model
+		await initBabylon();
 	}
 
-	function initBabylon() {
+	async function initBabylon() {
 		engine = new Engine(canvas, true);
 		scene = new Scene(engine);
 		scene.clearColor = new Color4(1, 1, 1, 1);
@@ -50,7 +48,7 @@
 		scene.ambientColor = new Vector3(1, 1, 1);
 
 		camera = new UniversalCamera('camera', new Vector3(0, 1.6, 0), scene);
-		camera.attachControl(canvas, true);
+		camera.attachControl(canvas, false); // Don't attach controls yet
 		camera.speed = 0.3;
 		camera.angularSensibility = 2000;
 		camera.minZ = 0.1;
@@ -70,14 +68,17 @@
 		light.groundColor = new Color3(1, 1, 1);
 
 		engine.runRenderLoop(() => {
-			scene.render();
+			if (showViewer) {
+				scene.render();
+			}
 		});
 
 		window.addEventListener('resize', () => {
 			engine.resize();
 		});
 
-		loadModel(ROOM_ID);
+		await loadModel(ROOM_ID);
+		babylonReady = true;
 	}
 
 	async function loadModel(propertyName: string) {
@@ -133,15 +134,16 @@
 	}
 
 	function openViewer() {
+		if (!babylonReady) return;
 		showViewer = true;
-		setTimeout(() => {
-			initBabylon();
-		}, 50);
+		// Attach camera controls when viewer opens
+		camera.attachControl(canvas, true);
 	}
 
 	function closeViewer() {
 		showViewer = false;
-		engine?.dispose();
+		// Detach camera controls when viewer closes
+		camera.detachControl();
 	}
 </script>
 
@@ -150,20 +152,19 @@
 		<div class="preview-container">
 			<div class="preview-frame">
 				<img src="/preview/410.webp" alt="Room 410 Preview" class="preview-image" />
-				<button class="play-overlay" onclick={openViewer} disabled={isPreloading}>
+				<button class="play-overlay" onclick={openViewer} disabled={!babylonReady}>
 					<div class="room-label">Room {ROOM_ID}</div>
 					<div class="play-icon-wrapper">
-						{#if isPreloading}
-							<div class="preload-indicator">
+						{#if !babylonReady}
+							<div class="loading-spinner">
 								<svg class="spinner" width="48" height="48" viewBox="0 0 48 48">
 									<circle cx="24" cy="24" r="20" stroke="currentColor" stroke-width="3" fill="none" opacity="0.3"/>
 									<circle cx="24" cy="24" r="20" stroke="currentColor" stroke-width="3" fill="none"
 										stroke-dasharray="125.6"
-										stroke-dashoffset={125.6 * (1 - preloadProgress / 100)}
+										stroke-dashoffset="31.4"
 										transform="rotate(-90 24 24)"
 									/>
 								</svg>
-								<div class="preload-text">{Math.round(preloadProgress)}%</div>
 							</div>
 						{:else}
 							<svg width="48" height="48" viewBox="0 0 48 48" fill="none" class="play-icon">
@@ -244,17 +245,16 @@
 	</div>
 </div>
 
-{#if showViewer}
-	<div class="modal-overlay">
-		<div class="modal">
-			<button class="close-button" onclick={closeViewer}>×</button>
-			{#if isLoading}
-				<div class="loading">Loading...</div>
-			{/if}
-			<canvas bind:this={canvas}></canvas>
-		</div>
+<!-- Canvas always rendered but hidden when not in use -->
+<div class="modal-overlay" class:visible={showViewer}>
+	<div class="modal">
+		<button class="close-button" onclick={closeViewer}>×</button>
+		{#if isLoading}
+			<div class="loading">Loading...</div>
+		{/if}
+		<canvas bind:this={canvas}></canvas>
 	</div>
-{/if}
+</div>
 
 <style>
 	.container {
@@ -490,6 +490,14 @@
 		justify-content: center;
 		z-index: 1000;
 		padding: 2rem;
+		opacity: 0;
+		pointer-events: none;
+		transition: opacity 0.3s ease;
+	}
+
+	.modal-overlay.visible {
+		opacity: 1;
+		pointer-events: all;
 	}
 
 	.modal {
@@ -559,33 +567,28 @@
 		letter-spacing: -0.02em;
 	}
 
-	.preload-indicator {
-		position: relative;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		width: 48px;
-		height: 48px;
-	}
-
 	.spinner {
 		color: white;
 		filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.5));
 	}
 
-	.spinner circle:last-child {
-		transition: stroke-dashoffset 0.3s ease;
-	}
-
-	.preload-text {
-		position: absolute;
-		font-size: 0.75rem;
-		font-weight: 600;
-		color: white;
-		text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
-	}
-
 	.play-overlay:disabled {
 		cursor: wait;
+	}
+
+	.loading-spinner {
+		animation: spin 1.5s linear infinite;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+
+	@keyframes spin {
+		from {
+			transform: rotate(0deg);
+		}
+		to {
+			transform: rotate(360deg);
+		}
 	}
 </style>
