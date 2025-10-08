@@ -8,18 +8,8 @@
 	let scene: Scene;
 	let camera: UniversalCamera;
 
-	const properties = [
-		'410',
-		'413',
-		'416',
-		'420',
-		'other1',
-		'other2',
-		'other3',
-		'other4',
-	];
+	const ROOM_ID = '410';
 
-	let selectedProperty = $state(properties[0]);
 	let isLoading = $state(false);
 	let showViewer = $state(false);
 
@@ -58,7 +48,7 @@
 			engine.resize();
 		});
 
-		loadModel(selectedProperty);
+		loadModel(ROOM_ID);
 	}
 
 	async function loadModel(propertyName: string) {
@@ -113,14 +103,6 @@
 		}
 	}
 
-	function handlePropertyChange(event: Event) {
-		const target = event.target as HTMLSelectElement;
-		selectedProperty = target.value;
-		if (showViewer) {
-			loadModel(selectedProperty);
-		}
-	}
-
 	function openViewer() {
 		showViewer = true;
 		setTimeout(() => {
@@ -136,20 +118,21 @@
 
 <div class="container">
 	<div class="left-section">
-		<div class="select-wrapper">
-			<select value={selectedProperty} onchange={handlePropertyChange}>
-				{#each properties as property}
-					<option value={property}>{property}</option>
-				{/each}
-			</select>
+		<div class="preview-container">
+			<div class="preview-frame">
+				<img src="/preview/410.png" alt="Room 410 Preview" class="preview-image" />
+				<button class="play-overlay" onclick={openViewer}>
+					<div class="room-label">Room {ROOM_ID}</div>
+					<div class="play-icon-wrapper">
+						<svg width="48" height="48" viewBox="0 0 48 48" fill="none" class="play-icon">
+							<circle cx="24" cy="24" r="23" stroke="currentColor" stroke-width="1.5" opacity="0.8"/>
+							<path d="M18 14v20l16-10z" fill="currentColor"/>
+						</svg>
+					</div>
+				</button>
+			</div>
+			<div class="tech-accent"></div>
 		</div>
-
-		<button class="play-button" onclick={openViewer}>
-			<svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-				<path d="M8 5v14l11-7z" fill="currentColor"/>
-			</svg>
-			<span>View {selectedProperty}</span>
-		</button>
 	</div>
 
 	<div class="right-section">
@@ -244,8 +227,154 @@
 		flex-direction: column;
 		justify-content: center;
 		align-items: center;
-		gap: 2rem;
 		padding: 3rem;
+		background: linear-gradient(135deg, #0a0e27 0%, #1a1f3a 100%);
+		position: relative;
+		overflow: hidden;
+	}
+
+	.left-section::before {
+		content: '';
+		position: absolute;
+		top: 0;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		background:
+			radial-gradient(circle at 20% 30%, rgba(0, 113, 227, 0.15) 0%, transparent 50%),
+			radial-gradient(circle at 80% 70%, rgba(88, 28, 135, 0.15) 0%, transparent 50%);
+		pointer-events: none;
+	}
+
+	.preview-container {
+		position: relative;
+		z-index: 1;
+		width: 100%;
+		max-width: 600px;
+	}
+
+	.preview-frame {
+		position: relative;
+		width: 100%;
+		aspect-ratio: 16 / 9;
+		border-radius: 16px;
+		overflow: hidden;
+		box-shadow:
+			0 20px 60px rgba(0, 0, 0, 0.5),
+			0 0 0 1px rgba(255, 255, 255, 0.1) inset,
+			0 0 40px rgba(0, 113, 227, 0.3);
+		transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+	}
+
+	.preview-frame:hover {
+		box-shadow:
+			0 30px 80px rgba(0, 0, 0, 0.6),
+			0 0 0 1px rgba(255, 255, 255, 0.15) inset,
+			0 0 60px rgba(0, 113, 227, 0.5);
+	}
+
+	.preview-image {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		display: block;
+		transition: filter 0.3s ease;
+	}
+
+	.preview-frame:hover .preview-image {
+		filter: brightness(1.2);
+	}
+
+	.play-overlay {
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(
+			to bottom,
+			rgba(0, 0, 0, 0.1) 0%,
+			rgba(0, 0, 0, 0.4) 100%
+		);
+		border: none;
+		cursor: pointer;
+		transition: all 0.3s ease;
+		backdrop-filter: blur(0px);
+	}
+
+	.play-overlay:hover {
+		background: linear-gradient(
+			to bottom,
+			rgba(0, 0, 0, 0.3) 0%,
+			rgba(0, 0, 0, 0.6) 100%
+		);
+		backdrop-filter: blur(2px);
+	}
+
+	.play-icon-wrapper {
+		position: absolute;
+		top: 50%;
+		left: 50%;
+		transform: translate(-50%, -50%);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 120px;
+		height: 120px;
+		border-radius: 50%;
+		background: rgba(255, 255, 255, 0.1);
+		backdrop-filter: blur(10px);
+		border: 2px solid rgba(255, 255, 255, 0.2);
+		transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+	}
+
+	.play-overlay:hover .play-icon-wrapper {
+		background: rgba(255, 255, 255, 0.15);
+		border-color: rgba(255, 255, 255, 0.4);
+		box-shadow: 0 0 30px rgba(0, 113, 227, 0.6);
+	}
+
+	.play-icon {
+		color: white;
+		filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.5));
+		transition: all 0.3s ease;
+	}
+
+	.play-overlay:hover .play-icon {
+		color: #00d9ff;
+	}
+
+	.room-label {
+		position: absolute;
+		top: 1.5rem;
+		left: 1.5rem;
+		font-size: 1.25rem;
+		font-weight: 600;
+		color: white;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		text-shadow: 0 4px 12px rgba(0, 0, 0, 0.8);
+		opacity: 0.9;
+		transition: all 0.3s ease;
+	}
+
+	.play-overlay:hover .room-label {
+		opacity: 1;
+		color: #00d9ff;
+	}
+
+	.tech-accent {
+		position: absolute;
+		bottom: -40px;
+		left: 50%;
+		transform: translateX(-50%);
+		width: 80%;
+		height: 80px;
+		background: linear-gradient(
+			to bottom,
+			rgba(0, 113, 227, 0.3) 0%,
+			transparent 100%
+		);
+		filter: blur(30px);
+		pointer-events: none;
+		z-index: 0;
 	}
 
 	.right-section {
@@ -307,76 +436,6 @@
 		font-weight: 500;
 		color: #1d1d1f;
 		margin-right: 0.75rem;
-	}
-
-	.select-wrapper {
-		position: relative;
-		width: 100%;
-		max-width: 20rem;
-	}
-
-	select {
-		appearance: none;
-		width: 100%;
-		padding: 1rem 3rem 1rem 1.5rem;
-		font-size: 1.125rem;
-		font-weight: 400;
-		color: #1d1d1f;
-		background: white;
-		border: 1px solid rgba(0, 0, 0, 0.1);
-		border-radius: 0.75rem;
-		cursor: pointer;
-		transition: all 0.2s ease;
-		outline: none;
-	}
-
-	select:hover {
-		border-color: rgba(0, 0, 0, 0.2);
-	}
-
-	select:focus {
-		border-color: #0071e3;
-		box-shadow: 0 0 0 4px rgba(0, 113, 227, 0.1);
-	}
-
-	.select-wrapper::after {
-		content: '';
-		position: absolute;
-		right: 1.25rem;
-		top: 50%;
-		transform: translateY(-50%);
-		width: 0;
-		height: 0;
-		border-left: 5px solid transparent;
-		border-right: 5px solid transparent;
-		border-top: 6px solid #86868b;
-		pointer-events: none;
-	}
-
-	.play-button {
-		display: flex;
-		align-items: center;
-		gap: 0.75rem;
-		padding: 1rem 2rem;
-		font-size: 1.125rem;
-		font-weight: 500;
-		color: white;
-		background: #0071e3;
-		border: none;
-		border-radius: 0.75rem;
-		cursor: pointer;
-		transition: all 0.2s ease;
-		outline: none;
-	}
-
-	.play-button:hover {
-		background: #0077ed;
-		transform: translateY(-1px);
-		box-shadow: 0 4px 12px rgba(0, 113, 227, 0.3);
-	}
-
-	.play-button:active {
-		transform: translateY(0);
 	}
 
 	.modal-overlay {
