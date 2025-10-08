@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { fade } from 'svelte/transition';
 	import { Engine, Scene, UniversalCamera, Vector3, HemisphericLight, SceneLoader, Color4, Color3 } from '@babylonjs/core';
 	import '@babylonjs/loaders';
 
@@ -156,7 +157,7 @@
 					<div class="room-label">Room {ROOM_ID}</div>
 					<div class="play-icon-wrapper">
 						{#if !babylonReady}
-							<div class="loading-spinner">
+							<div class="loading-spinner" in:fade={{ duration: 300 }} out:fade={{ duration: 300 }}>
 								<svg class="spinner" width="48" height="48" viewBox="0 0 48 48">
 									<circle cx="24" cy="24" r="20" stroke="currentColor" stroke-width="3" fill="none" opacity="0.3"/>
 									<circle cx="24" cy="24" r="20" stroke="currentColor" stroke-width="3" fill="none"
@@ -167,7 +168,7 @@
 								</svg>
 							</div>
 						{:else}
-							<svg width="48" height="48" viewBox="0 0 48 48" fill="none" class="play-icon">
+							<svg width="48" height="48" viewBox="0 0 48 48" fill="none" class="play-icon" in:fade={{ duration: 300, delay: 200 }}>
 								<circle cx="24" cy="24" r="23" stroke="currentColor" stroke-width="1.5" opacity="0.8"/>
 								<path d="M18 14v20l16-10z" fill="currentColor"/>
 							</svg>
@@ -577,18 +578,28 @@
 	}
 
 	.loading-spinner {
-		animation: spin 1.5s linear infinite;
+		position: absolute;
+		top: 50%;
+		left: 50%;
 		display: flex;
 		align-items: center;
 		justify-content: center;
+		animation: spin 1.5s linear infinite;
+	}
+
+	.play-icon {
+		position: absolute;
+		top: 50%;
+		left: 50%;
+		transform: translate(-50%, -50%);
 	}
 
 	@keyframes spin {
 		from {
-			transform: rotate(0deg);
+			transform: translate(-50%, -50%) rotate(0deg);
 		}
 		to {
-			transform: rotate(360deg);
+			transform: translate(-50%, -50%) rotate(360deg);
 		}
 	}
 </style>
