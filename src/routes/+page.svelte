@@ -15,17 +15,24 @@
 	let showViewer = $state(false);
 	let babylonReady = $state(false);
 	let pressedKeys = $state(new Set<string>());
+	let showControls = $state(true);
+	let hasInteracted = $state(false);
+	let canDetectInteraction = $state(false);
+	let isMouseDown = $state(false);
 
 	// Preload assets and initialize Babylon in background
 	onMount(() => {
 		initializeInBackground();
 
-		// Track key presses for visual feedback
+		// Track key presses for visual feedback and hide controls on interaction
 		const handleKeyDown = (e: KeyboardEvent) => {
 			const key = e.key.toUpperCase();
 			if (['W', 'A', 'S', 'D'].includes(key)) {
 				pressedKeys.add(key);
 				pressedKeys = pressedKeys; // Trigger reactivity
+				if (canDetectInteraction) {
+					hideControlsOnInteraction();
+				}
 			}
 		};
 
@@ -35,14 +42,46 @@
 			pressedKeys = pressedKeys; // Trigger reactivity
 		};
 
+		// Track mouse dragging to hide controls
+		const handleMouseDown = () => {
+			isMouseDown = true;
+		};
+
+		const handleMouseUp = () => {
+			isMouseDown = false;
+		};
+
+		const handleMouseMove = () => {
+			// Only trigger on drag (mouse down + move)
+			if (isMouseDown && showViewer && !hasInteracted && canDetectInteraction) {
+				hideControlsOnInteraction();
+			}
+		};
+
 		window.addEventListener('keydown', handleKeyDown);
 		window.addEventListener('keyup', handleKeyUp);
+		window.addEventListener('mousedown', handleMouseDown);
+		window.addEventListener('mouseup', handleMouseUp);
+		window.addEventListener('mousemove', handleMouseMove);
 
 		return () => {
 			window.removeEventListener('keydown', handleKeyDown);
 			window.removeEventListener('keyup', handleKeyUp);
+			window.removeEventListener('mousedown', handleMouseDown);
+			window.removeEventListener('mouseup', handleMouseUp);
+			window.removeEventListener('mousemove', handleMouseMove);
 		};
 	});
+
+	function hideControlsOnInteraction() {
+		if (!hasInteracted) {
+			hasInteracted = true;
+			showControls = false;
+			// Clear pressed keys when controls hide
+			pressedKeys.clear();
+			pressedKeys = pressedKeys;
+		}
+	}
 
 	async function initializeInBackground() {
 		// Preload the assets
@@ -161,14 +200,30 @@
 	function openViewer() {
 		if (!babylonReady) return;
 		showViewer = true;
+		// Reset controls visibility and interaction state
+		showControls = true;
+		hasInteracted = false;
+		canDetectInteraction = false;
+		isMouseDown = false;
+
 		// Attach camera controls when viewer opens
 		camera.attachControl(canvas, true);
+
+		// Enable interaction detection after controls have fully appeared
+		setTimeout(() => {
+			canDetectInteraction = true;
+		}, 800); // Wait for fade in animation (400ms + 200ms delay + buffer)
 	}
 
 	function closeViewer() {
 		showViewer = false;
+		canDetectInteraction = false;
+		isMouseDown = false;
 		// Detach camera controls when viewer closes
 		camera.detachControl();
+		// Clear pressed keys
+		pressedKeys.clear();
+		pressedKeys = pressedKeys;
 	}
 </script>
 
@@ -276,8 +331,8 @@
 		<button class="close-button" onclick={closeViewer}>×</button>
 
 		<!-- Top bar with room info -->
-		{#if showViewer}
-			<div class="viewer-header" in:fade={{ duration: 400, delay: 200 }}>
+		{#if showViewer && showControls}
+			<div class="viewer-header" in:fade={{ duration: 400, delay: 200 }} out:fade={{ duration: 400 }}>
 				<h3 class="viewer-title">Room {ROOM_ID} - 3D Tour</h3>
 				<p class="viewer-subtitle">Use your mouse to look around, WASD to move</p>
 			</div>
@@ -290,18 +345,18 @@
 		<canvas bind:this={canvas}></canvas>
 
 		<!-- Bottom controls panel -->
-		{#if showViewer}
-			<div class="controls-panel" in:fade={{ duration: 400, delay: 200 }}>
+		{#if showViewer && showControls}
+			<div class="controls-panel" in:fade={{ duration: 400, delay: 200 }} out:fade={{ duration: 400 }}>
 				<div class="controls-group">
 					<div class="control-label">Movement</div>
 					<div class="keyboard-controls">
 						<div class="key-row">
-							<div class="key" class:pressed={pressedKeys.has('W')}>W</div>
+							<div class="key" class:pressed={!hasInteracted && pressedKeys.has('W')}>W</div>
 						</div>
 						<div class="key-row">
-							<div class="key" class:pressed={pressedKeys.has('A')}>A</div>
-							<div class="key" class:pressed={pressedKeys.has('S')}>S</div>
-							<div class="key" class:pressed={pressedKeys.has('D')}>D</div>
+							<div class="key" class:pressed={!hasInteracted && pressedKeys.has('A')}>A</div>
+							<div class="key" class:pressed={!hasInteracted && pressedKeys.has('S')}>S</div>
+							<div class="key" class:pressed={!hasInteracted && pressedKeys.has('D')}>D</div>
 						</div>
 					</div>
 					<div class="control-hint">Forward / Left / Back / Right</div>
@@ -587,6 +642,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
+		padding: 0;
 		font-size: 2rem;
 		color: #1d1d1f;
 		background: rgba(255, 255, 255, 0.9);
@@ -598,6 +654,7 @@
 		z-index: 10;
 		outline: none;
 		line-height: 1;
+		font-family: Arial, sans-serif;
 	}
 
 	.close-button:hover {
