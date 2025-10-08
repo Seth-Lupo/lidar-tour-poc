@@ -14,10 +14,34 @@
 	let isLoading = $state(false);
 	let showViewer = $state(false);
 	let babylonReady = $state(false);
+	let pressedKeys = $state(new Set<string>());
 
 	// Preload assets and initialize Babylon in background
 	onMount(() => {
 		initializeInBackground();
+
+		// Track key presses for visual feedback
+		const handleKeyDown = (e: KeyboardEvent) => {
+			const key = e.key.toUpperCase();
+			if (['W', 'A', 'S', 'D'].includes(key)) {
+				pressedKeys.add(key);
+				pressedKeys = pressedKeys; // Trigger reactivity
+			}
+		};
+
+		const handleKeyUp = (e: KeyboardEvent) => {
+			const key = e.key.toUpperCase();
+			pressedKeys.delete(key);
+			pressedKeys = pressedKeys; // Trigger reactivity
+		};
+
+		window.addEventListener('keydown', handleKeyDown);
+		window.addEventListener('keyup', handleKeyUp);
+
+		return () => {
+			window.removeEventListener('keydown', handleKeyDown);
+			window.removeEventListener('keyup', handleKeyUp);
+		};
 	});
 
 	async function initializeInBackground() {
@@ -250,10 +274,53 @@
 <div class="modal-overlay" class:visible={showViewer}>
 	<div class="modal">
 		<button class="close-button" onclick={closeViewer}>×</button>
+
+		<!-- Top bar with room info -->
+		{#if showViewer}
+			<div class="viewer-header" in:fade={{ duration: 400, delay: 200 }}>
+				<h3 class="viewer-title">Room {ROOM_ID} - 3D Tour</h3>
+				<p class="viewer-subtitle">Use your mouse to look around, WASD to move</p>
+			</div>
+		{/if}
+
 		{#if isLoading}
 			<div class="loading">Loading...</div>
 		{/if}
+
 		<canvas bind:this={canvas}></canvas>
+
+		<!-- Bottom controls panel -->
+		{#if showViewer}
+			<div class="controls-panel" in:fade={{ duration: 400, delay: 200 }}>
+				<div class="controls-group">
+					<div class="control-label">Movement</div>
+					<div class="keyboard-controls">
+						<div class="key-row">
+							<div class="key" class:pressed={pressedKeys.has('W')}>W</div>
+						</div>
+						<div class="key-row">
+							<div class="key" class:pressed={pressedKeys.has('A')}>A</div>
+							<div class="key" class:pressed={pressedKeys.has('S')}>S</div>
+							<div class="key" class:pressed={pressedKeys.has('D')}>D</div>
+						</div>
+					</div>
+					<div class="control-hint">Forward / Left / Back / Right</div>
+				</div>
+
+				<div class="controls-divider"></div>
+
+				<div class="controls-group">
+					<div class="control-label">Look Around</div>
+					<div class="mouse-icon">
+						<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+							<path d="M12 2C8.5 2 6 4.5 6 8v8c0 3.5 2.5 6 6 6s6-2.5 6-6V8c0-3.5-2.5-6-6-6z"/>
+							<path d="M12 2v6"/>
+						</svg>
+					</div>
+					<div class="control-hint">Drag to rotate view</div>
+				</div>
+			</div>
+		{/if}
 	</div>
 </div>
 
@@ -601,5 +668,116 @@
 		to {
 			transform: translate(-50%, -50%) rotate(360deg);
 		}
+	}
+
+	.viewer-header {
+		position: absolute;
+		top: 0;
+		left: 0;
+		right: 0;
+		padding: 1.5rem 2rem;
+		background: linear-gradient(to bottom, rgba(0, 0, 0, 0.6) 0%, transparent 100%);
+		backdrop-filter: blur(10px);
+		z-index: 5;
+	}
+
+	.viewer-title {
+		font-size: 1.25rem;
+		font-weight: 600;
+		color: white;
+		margin: 0 0 0.25rem 0;
+		text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+	}
+
+	.viewer-subtitle {
+		font-size: 0.875rem;
+		color: rgba(255, 255, 255, 0.8);
+		margin: 0;
+		text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+	}
+
+	.controls-panel {
+		position: absolute;
+		bottom: 0;
+		left: 0;
+		right: 0;
+		padding: 1.5rem 2rem;
+		background: linear-gradient(to top, rgba(0, 0, 0, 0.7) 0%, transparent 100%);
+		backdrop-filter: blur(10px);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 3rem;
+		z-index: 5;
+	}
+
+	.controls-group {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.75rem;
+	}
+
+	.control-label {
+		font-size: 0.875rem;
+		font-weight: 600;
+		color: rgba(255, 255, 255, 0.9);
+		text-transform: uppercase;
+		letter-spacing: 0.05em;
+	}
+
+	.keyboard-controls {
+		display: flex;
+		flex-direction: column;
+		gap: 0.25rem;
+	}
+
+	.key-row {
+		display: flex;
+		gap: 0.25rem;
+		justify-content: center;
+	}
+
+	.key {
+		width: 2.5rem;
+		height: 2.5rem;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		background: rgba(255, 255, 255, 0.15);
+		border: 1.5px solid rgba(255, 255, 255, 0.3);
+		border-radius: 0.375rem;
+		color: white;
+		font-weight: 600;
+		font-size: 1rem;
+		text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+		backdrop-filter: blur(10px);
+		transition: all 0.15s ease;
+	}
+
+	.key.pressed {
+		background: rgba(0, 119, 204, 0.6);
+		border-color: rgba(0, 200, 255, 0.8);
+		transform: scale(0.95);
+		box-shadow: 0 0 15px rgba(0, 200, 255, 0.5);
+	}
+
+	.control-hint {
+		font-size: 0.75rem;
+		color: rgba(255, 255, 255, 0.7);
+	}
+
+	.controls-divider {
+		width: 1px;
+		height: 4rem;
+		background: rgba(255, 255, 255, 0.2);
+	}
+
+	.mouse-icon {
+		color: rgba(255, 255, 255, 0.9);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
 	}
 </style>
